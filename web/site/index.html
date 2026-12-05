@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distro Invaders</title>
+<style>
+  /* Oyunun "Monospaced" yazısı her cihazda aynı görünsün diye DejaVu Sans Mono (yalnız oyundaki karakterler) */
+  @font-face { font-family: "DejaVu Sans Mono"; font-weight: 400; src: url("DejaVuSansMono.woff") format("woff"); }
+  @font-face { font-family: "DejaVu Sans Mono"; font-weight: 700; src: url("DejaVuSansMono-Bold.woff") format("woff"); }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #080a0f; }
+  #notice { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 12px 20px;
+            border: 1px solid rgb(255, 60, 60); background: rgba(0, 0, 0, 0.85); color: rgb(0, 255, 128);
+            font: 700 16px/1.5 "DejaVu Sans Mono", monospace; white-space: pre-line; text-align: center; pointer-events: none; }
+  #notice[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div id="notice" role="status" hidden></div>
+<script src="game.js"></script>
+<script>
+  // Oyunun açtığı dosyalar. Resimler önce yüklenir, çünkü Java'daki ImageIO.read beklemeden döner.
+  // bgm.wav 72 MB; onun yerine aynı şarkının MP3'ü çalınır.
+  window.webawtFiles = { "bgm.wav": "bgm.mp3" };
+  var images = ["arch.png", "debian.png", "fedora.png", "gentoo.png", "ubuntu.png", "windows.png"];
+  var loads = images.map(function (name) {
+    return new Promise(function (done) {
+      var img = new Image();
+      img.onload = function () { webawtFiles[name] = img; done(); };
+      img.onerror = done; // resim yoksa oyun kendi yedek şeklini çizer
+      img.src = name;
+    });
+  });
+  loads.push(document.fonts.load("16px 'DejaVu Sans Mono'"), document.fonts.load("bold 16px 'DejaVu Sans Mono'"));
+  Promise.all(loads).catch(function () {}).then(function () { main([]); });
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+target/
+dist/
+# prepare.py üretir
+src/main/java/DistroInvaders.java
