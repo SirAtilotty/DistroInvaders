@@ -2,13 +2,49 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Distro Invaders</title>
 <style>
   /* Oyunun "Monospaced" yazısı her cihazda aynı görünsün diye DejaVu Sans Mono (yalnız oyundaki karakterler) */
   @font-face { font-family: "DejaVu Sans Mono"; font-weight: 400; src: url("DejaVuSansMono.woff") format("woff"); }
   @font-face { font-family: "DejaVu Sans Mono"; font-weight: 700; src: url("DejaVuSansMono-Bold.woff") format("woff"); }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #080a0f; }
+  #screen { position: fixed; inset: 0; }
+  #pad { display: none; }
+
+  /* Dokunmatik ekran: oyun 4:3 kutuda (800×600 gerilmesin), yanında ya da altında oyun kolu */
+  .touch body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .touch #pad { display: block; position: fixed; inset: 0; pointer-events: none; }
+  #pad button { position: absolute; pointer-events: auto; touch-action: none; display: grid; place-items: center; padding: 0;
+                border: 2px solid rgba(0, 255, 128, 0.55); background: rgba(0, 255, 128, 0.08); color: rgb(0, 255, 128);
+                font: 700 20px "DejaVu Sans Mono", monospace; -webkit-tap-highlight-color: transparent; }
+  #pad button.on { background: rgba(0, 255, 128, 0.35); }
+  #pad .arrow { width: var(--s); height: var(--s); border-radius: 12px; }
+  #pad .ab { width: var(--ab); height: var(--ab); border-radius: 50%; font-size: 26px; }
+  #pad .small { height: 36px; padding: 0 12px; border-radius: 18px; font-size: 14px; color: #b4b4b4; border-color: rgba(180, 180, 180, 0.5); background: rgba(180, 180, 180, 0.08); }
+  /* --s ok tuşu boyu, (--x, --y) ok grubunun merkezi; --ab A/B boyu, --ax sağ boşluk, --ay A/B'nin dikey ortası */
+  .touch #pad { --g: 5px; }
+  #pad .up    { left: calc(var(--x) - var(--s) / 2); top: calc(var(--y) - var(--s) * 1.5 - var(--g)); }
+  #pad .down  { left: calc(var(--x) - var(--s) / 2); top: calc(var(--y) + var(--s) / 2 + var(--g)); }
+  #pad .left  { left: calc(var(--x) - var(--s) * 1.5 - var(--g)); top: calc(var(--y) - var(--s) / 2); }
+  #pad .right { left: calc(var(--x) + var(--s) / 2 + var(--g)); top: calc(var(--y) - var(--s) / 2); }
+  #pad .a     { right: var(--ax); top: calc(var(--ay) - var(--ab) * 0.9); }
+  #pad .b     { right: calc(var(--ax) + var(--ab) * 0.95); top: calc(var(--ay) - var(--ab) * 0.1); }
+
+  @media (orientation: portrait) {
+    .touch #screen { bottom: auto; height: 75vw; }
+    .touch #pad { --s: 58px; --ab: 76px; --x: 110px; --y: calc(75vw + (100dvh - 75vw) / 2); --ax: 24px; --ay: calc(75vw + (100dvh - 75vw) / 2); }
+    #pad .lang { left: 16px; top: calc(75vw + 14px); }
+    #pad .reboot { right: 16px; top: calc(75vw + 14px); }
+  }
+  @media (orientation: landscape) {
+    .touch #screen { left: 50%; right: auto; width: calc(100dvh * 4 / 3); transform: translateX(-50%); }
+    /* yan boşluk: (100vw - 4:3 kutu) / 2; ok grubu 3 tuş + 2 ara genişliğinde */
+    .touch #pad { --side: calc((100vw - 100dvh * 4 / 3) / 2); --s: clamp(40px, calc((var(--side) - 22px) / 3), 58px); --ab: clamp(52px, calc(var(--side) / 2.1), 76px);
+                  --x: calc(var(--side) / 2); --y: 60dvh; --ax: 8px; --ay: 60dvh; }
+    #pad .lang { left: 16px; top: 14px; }
+    #pad .reboot { right: 16px; top: 14px; }
+  }
   #notice { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 12px 20px;
             border: 1px solid rgb(255, 60, 60); background: rgba(0, 0, 0, 0.85); color: rgb(0, 255, 128);
             font: 700 16px/1.5 "DejaVu Sans Mono", monospace; white-space: pre-line; text-align: center; pointer-events: none; }
@@ -16,7 +52,41 @@
 </style>
 </head>
 <body>
+<div id="screen"></div>
 <div id="notice" role="status" hidden></div>
+<div id="pad">
+  <!-- data-key: oyuna giden Java tuş kodu (KeyEvent.VK_...) -->
+  <button class="arrow up" data-key="38" aria-label="Up">▲</button>
+  <button class="arrow left" data-key="37" aria-label="Left">◀</button>
+  <button class="arrow right" data-key="39" aria-label="Right">▶</button>
+  <button class="arrow down" data-key="40" aria-label="Down">▼</button>
+  <button class="ab a" data-key="32" aria-label="A: fire / select (Space)">A</button>
+  <button class="ab b" data-key="27" aria-label="B: back (Esc)">B</button>
+  <button class="small lang" data-key="76" aria-label="Language (L)">TR/EN</button>
+  <button class="small reboot" data-key="82" aria-label="Reboot (R)">R</button>
+</div>
+<script>
+  // Dokunmatik ekranda (ya da denemek için adrese ?touch eklenince) oyun kolu görünür.
+  if (matchMedia("(pointer: coarse)").matches || /[?&]touch\b/.test(location.search)) document.documentElement.classList.add("touch");
+  document.querySelectorAll("#pad button").forEach(function (btn) {
+    var key = Number(btn.dataset.key), held = false;
+    function press(down) {
+      if (held === down) return;
+      held = down;
+      btn.classList.toggle("on", down);
+      if (window.webawtKey) webawtKey(key, down);
+    }
+    btn.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      press(true);
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (type) {
+      btn.addEventListener(type, function () { press(false); });
+    });
+  });
+  document.addEventListener("contextmenu", function (e) { if (document.documentElement.classList.contains("touch")) e.preventDefault(); });
+</script>
 <script src="game.js"></script>
 <script>
   // Oyunun açtığı dosyalar. Resimler önce yüklenir, çünkü Java'daki ImageIO.read beklemeden döner.

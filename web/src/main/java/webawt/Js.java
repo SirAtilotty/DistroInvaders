@@ -75,11 +75,13 @@ public final class Js {
     @JSBody(params = {"p", "f", "c"}, script = "p.addColorStop(f, c);")
     static native void stop(JSObject gradient, float f, String css);
 
-    /** Oyun penceresi tam ekran: tuval pencereyi doldurur, keskin görünsün diye ekranın gerçek piksel sayısıyla. */
-    @JSBody(params = "c", script = "c.style.cssText = 'display:block;width:100vw;height:100vh'; document.body.appendChild(c);"
-            + "var fit = function () { var ratio = window.devicePixelRatio || 1; c.width = Math.round(innerWidth * ratio); c.height = Math.round(innerHeight * ratio); };"
-            + "fit(); addEventListener('resize', fit);")
-    static native void fillWindow(JSObject c);
+    /** Oyun penceresi sayfadaki #screen kutusunu doldurur (kutunun boyutunu sayfa belirler), keskin görünsün diye gerçek piksel sayısıyla. */
+    @JSBody(params = "c", script = "var box = document.getElementById('screen') || document.body;"
+            + " c.style.cssText = 'display:block;width:100%;height:100%'; box.appendChild(c);"
+            + " var fit = function () { var ratio = window.devicePixelRatio || 1;"
+            + " c.width = Math.round(box.clientWidth * ratio); c.height = Math.round(box.clientHeight * ratio); };"
+            + " fit(); new ResizeObserver(fit).observe(box);")
+    static native void fillScreen(JSObject c);
 
     // --- zaman ve klavye ---
     @JSBody(params = {"ms", "f"}, script = "setInterval(f, ms);")
@@ -93,7 +95,9 @@ public final class Js {
             + " if ([32, 37, 38, 39, 40].indexOf(e.keyCode) >= 0) e.preventDefault();"
             + " return e.keyCode === 13 ? 10 : e.keyCode; };"
             + " addEventListener('keydown', function (e) { down(code(e)); });"
-            + " addEventListener('keyup', function (e) { up(code(e)); });")
+            + " addEventListener('keyup', function (e) { up(code(e)); });"
+            // dokunmatik düğmeler için: sayfa window.webawtKey(javaKodu, basıldıMı) çağırır
+            + " window.webawtKey = function (key, isDown) { (isDown ? down : up)(key); };")
     static native void onKeys(KeyCallback down, KeyCallback up);
 
     // --- dosyalar: sayfa, oyunun açacağı dosyaları window.webawtFiles içine koyar ---
@@ -129,9 +133,12 @@ public final class Js {
     @JSBody(params = {"a", "v"}, script = "a.volume = v;")
     static native void volume(JSObject a, double v);
 
-    // Tarayıcılar ilk tuşa ya da tıklamaya kadar sesi engeller; engellenirse o anda tekrar dener.
+    // Tarayıcılar kullanıcı bir şeye basana kadar sesi engeller; engellenirse çalana kadar her basışta tekrar dener.
+    // Dokunmatik ekranda izin parmak kalkınca (pointerup/touchend) gelir, değdiği anda (pointerdown) değil.
     @JSBody(params = "a", script = "a.play().catch(function () {"
-            + " var go = function () { a.play().catch(function () {}); };"
-            + " addEventListener('keydown', go, { once: true }); addEventListener('pointerdown', go, { once: true }); });")
+            + " var events = ['keydown', 'pointerup', 'touchend', 'click'];"
+            + " var go = function () { a.play().then(function () {"
+            + " events.forEach(function (type) { removeEventListener(type, go, true); }); }).catch(function () {}); };"
+            + " events.forEach(function (type) { addEventListener(type, go, true); }); });")
     static native void play(JSObject a);
 }

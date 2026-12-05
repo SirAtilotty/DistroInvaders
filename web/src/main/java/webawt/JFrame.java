@@ -14,5 +14,5 @@ public class JFrame {
 
     public void add(JPanel panel) { content = panel; }
 
-    public void setVisible(boolean visible) { if (visible && content != null) Js.fillWindow(content.canvas); }
+    public void setVisible(boolean visible) { if (visible && content != null) Js.fillScreen(content.canvas); }
 }
