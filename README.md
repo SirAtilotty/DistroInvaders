@@ -2,6 +2,8 @@
 
 A retro-terminal themed 2D arcade shooter built with Java. Defend your Arch Linux system from incoming OS distributions before they crash your kernel!
 
+**▶ [Play it in your browser](https://siratilotty.dev/DistroInvaders/)**, no download needed.
+
 [Download](#download--run) • [Features](#features) • [Controls](#controls) • [Build](#build-from-source)
 
 ## Screenshots
@@ -43,6 +45,15 @@ If a distro slips past or hits your system directly, it triggers a **KERNEL PANI
 
 ## Download & Run
 
+### In Your Browser
+
+Play at **[siratilotty.dev/DistroInvaders](https://siratilotty.dev/DistroInvaders/)**. It is the same `DistroInvaders.java`, compiled to JavaScript (see [`web/`](web)).
+
+* Music starts after your first key press or tap, because browsers block sound until then.
+* On phones and tablets an on-screen pad appears: arrows, **A** (Space), **B** (ESC), **TR/EN** (L) and **R**.
+* Your high score is saved in the browser.
+* A browser tab can't close itself, so **SHUTDOWN** and **ESC** in game show a message instead.
+
 ### Using the AppImage (Linux)
 
 The easiest way to play on Linux is using the pre-compiled AppImage.
@@ -80,6 +91,17 @@ java DistroInvaders
 jar cfe DistroInvaders.jar DistroInvaders *.class
 java -jar DistroInvaders.jar
 ```
+
+### Building the browser version
+
+Needs Java 17+, Maven and Python 3:
+
+```bash
+cd web
+./build.sh   # the page ends up in web/dist
+```
+
+Every push to `main` builds it and publishes it to GitHub Pages ([`.github/workflows/web.yml`](.github/workflows/web.yml)).
 
 ## Credits
 
